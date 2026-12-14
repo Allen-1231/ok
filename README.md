@@ -8,12 +8,12 @@
    - iPAS：`https://talent.ipas.org.tw/back/proxy/api/talent/search/job`
    - 勞動部 CSV：`backend/job_salary_111.csv`～`backend/job_salary_114.csv`
 2. **寫入**（批次執行）：`backend/.../database/write_to_database.py` 用寫入帳號（`.env` 的 `CONNECT_*`）把資料寫進 MySQL 資料庫 `job_analysis`。
-3. **讀取**（同步 HTTP）：`backend/.../main.py` 的 FastAPI 用唯讀帳號（`.env` 的 `DB_*`）查 MySQL，提供 `/api/job/*` GET 路由。`frontend/` 的 React 儀表板預計呼叫這些路由，但目前還沒有呼叫 API 的程式碼。
+3. **讀取**（同步 HTTP）：`backend/.../main.py` 的 FastAPI 用唯讀帳號（`.env` 的 `DB_*`）查 MySQL，提供 `/api/job/*` GET 路由。`frontend/` 的 React 儀表板呼叫這些路由，用 Recharts 畫圖。
 
 ```
 Yourator API ─┐
-iPAS API ─────┼─> crawlers ──> write_to_database ──> MySQL job_analysis ──> FastAPI (main.py) ··> frontend
-勞動部 CSV ───┘                 (CONNECT_*)          jobs / skills / trend    (DB_*, GET only)    （尚未串接）
+iPAS API ─────┼─> crawlers ──> write_to_database ──> MySQL job_analysis ──> FastAPI (main.py) ──> frontend
+勞動部 CSV ───┘                 (CONNECT_*)          jobs / skills / trend    (DB_*, GET only)    (React + Recharts)
 ```
 
 ## Local Interface & Invariants
@@ -29,7 +29,7 @@ iPAS API ─────┼─> crawlers ──> write_to_database ──> MySQL
 
 ## Subdirectories & System Boundaries
 - backend: [./backend/README.md](./backend/README.md) - uv 管理的 Python 後端：爬蟲、MySQL 寫入、FastAPI 唯讀 API；指令要在 `backend/` 執行。
-- frontend: [./frontend/README.md](./frontend/README.md) - React 19 + Vite + antd 儀表板骨架，目前只有版面和明暗主題切換，尚未呼叫 API。
+- frontend: [./frontend/README.md](./frontend/README.md) - React 19 + Vite + antd + Recharts 儀表板，五個頁面呼叫 `/api/job/*` 畫圖表與表格。
 
 ## Global Invariants
 - **CORS 綁定 5173 埠**：API 只允許 `http://localhost:5173` 和 `http://127.0.0.1:5173` 的 GET 請求（`main.py` 的 `origins`）。前端靠 Vite 預設的 5173 埠，`vite.config.js` 沒有設定 port 或 proxy。改了前端 port 或部署到別的網域時，`origins` 要跟著改。
@@ -76,7 +76,10 @@ cd backend
 uv run uvicorn src.dragon_data_backend.main:app --reload
 ```
 
-前端 Dashboard：
+前端 Dashboard（需要 Node.js；先啟動後端）：
 ```bash=
-
+cd frontend
+npm install
+npm run dev
 ```
+然後打開 http://localhost:5173 。
